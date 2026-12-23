@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Password Leak Checker — Check If Your Password Was Leaked</title>
+<meta name="description" content="Check if your password appeared in known data breaches. Your password never leaves your device. Built by Ayush Kumar Verma, Bhilai.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(1000px 500px at 50% -10%,#1d2b53 0%,#0b1020 55%);color:#e8ecf6;min-height:100vh;display:flex;flex-direction:column}
+header{text-align:center;padding:56px 20px 8px}
+.badge{display:inline-block;background:rgba(56,189,248,.12);color:#38bdf8;border:1px solid rgba(56,189,248,.35);padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;letter-spacing:.04em}
+h1{font-size:clamp(34px,6vw,54px);margin:18px 0 10px;letter-spacing:-.02em}
+h1 span{color:#38bdf8}
+.sub{color:#a7b0c6;max-width:640px;margin:0 auto;line-height:1.6;font-size:17px}
+main{flex:1;width:100%;max-width:760px;margin:0 auto;padding:28px 20px 40px}
+.card{background:rgba(17,24,43,.92);border:1px solid #263154;border-radius:18px;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+label{font-weight:600;font-size:15px;display:block;margin-bottom:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.inputwrap{flex:1;min-width:240px;position:relative}
+input[type=password],input[type=text]{width:100%;padding:15px 52px 15px 16px;font-size:16px;border-radius:12px;border:1px solid #33406b;background:#0b1122;color:#fff;outline:none}
+input:focus{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.25)}
+.eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#93a2c4;font-size:20px;cursor:pointer;padding:6px}
+button.primary{background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border:0;padding:15px 26px;font-size:16px;font-weight:700;border-radius:12px;cursor:pointer}
+button.primary:hover{filter:brightness(1.12)}
+button.primary:disabled{opacity:.6;cursor:wait}
+.meter{height:10px;background:#1c2747;border-radius:999px;margin-top:20px;overflow:hidden}
+.meter div{height:100%;width:0;border-radius:999px;transition:width .35s,background .35s;background:#ef4444}
+#strengthText{margin-top:8px;font-size:14px;color:#a7b0c6}
+#result{margin-top:22px;border-radius:14px;padding:18px;line-height:1.6;display:none}
+#result.bad{display:block;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.55)}
+#result.good{display:block;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.55)}
+#result.info{display:block;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.5)}
+#result h2{font-size:21px;margin-bottom:6px}
+.count{font-size:34px;font-weight:800}
+.privacy{margin-top:18px;color:#8fa0bf;font-size:14px;line-height:1.6}
+section{margin-top:26px}
+section h2{font-size:24px;margin-bottom:14px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.step{background:rgba(17,24,43,.85);border:1px solid #263154;border-radius:14px;padding:18px;line-height:1.55;color:#b9c3da;font-size:15px}
+.step b{color:#fff;display:block;margin-bottom:6px}
+.genrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.genrow input{flex:1;min-width:220px;padding-right:16px;font-family:ui-monospace,Menlo,Consolas,monospace}
+button.ghost{background:#16203d;color:#dbe6ff;border:1px solid #33406b;padding:14px 20px;border-radius:12px;font-weight:600;cursor:pointer}
+button.ghost:hover{border-color:#38bdf8}
+.opts{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px;color:#b9c3da;font-size:15px;align-items:center}
+.opts input[type=range]{accent-color:#38bdf8}
+.tips{color:#b9c3da;line-height:1.9;padding-left:20px}
+footer{text-align:center;padding:28px 20px 36px;color:#8fa0bf;border-top:1px solid #1d2747;line-height:1.8}
+footer a{color:#38bdf8;text-decoration:none;font-weight:600}
+footer a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<header>
+<div class="badge">&#128737; Private by design &mdash; your password never leaves your device</div>
+<h1>Password <span>Leak Checker</span></h1>
+<p class="sub">Find out in seconds if your password has appeared in a known data breach. Simple, free, and safe to use.</p>
+</header>
+<main>
+<div class="card">
+<label for="pwd">Enter a password to check</label>
+<div class="row">
+<div class="inputwrap">
+<input id="pwd" type="password" placeholder="Type your password here" autocomplete="off" spellcheck="false">
+<button class="eye" id="toggle" type="button" aria-label="Show or hide password">&#128065;</button>
+</div>
+<button class="primary" id="check" type="button">Check Password</button>
+</div>
+<div class="meter" aria-hidden="true"><div id="bar"></div></div>
+<p id="strengthText">Password strength will appear here as you type.</p>
+<div id="result" role="status" aria-live="polite"></div>
+<p class="privacy"><strong>How your privacy is protected:</strong> your password is hashed on your own device with SHA-1 (using <code>crypto.subtle</code>). Only the first 5 characters of that hash are sent to the Have I Been Pwned range service at <code>api.pwnedpasswords.com</code>. The matching is done back on your device, so your real password is never sent anywhere and never stored.</p>
+</div>
+
+<section>
+<h2>How it works</h2>
+<div class="steps">
+<div class="step"><b>1. Hash on your device</b>Your browser turns your password into a SHA-1 hash. The password itself stays with you.</div>
+<div class="step"><b>2. Send only 5 characters</b>Only the first 5 characters of the hash are sent. Thousands of passwords share the same start, so nobody can tell which one is yours.</div>
+<div class="step"><b>3. Match on your device</b>The service returns a list of possible matches. Your browser checks the list locally and shows how many times your password was seen in leaks.</div>
+</div>
+</section>
+
+<section class="card">
+<h2>Generate a strong password</h2>
+<div class="genrow">
+<input id="generated" type="text" readonly placeholder="Your new strong password will appear here">
+<button class="ghost" id="generate" type="button">Generate</button>
+<button class="ghost" id="copy" type="button">Copy</button>
+</div>
+<div class="opts">
+<label for="length" style="margin:0">Length: <span id="lenVal">16</span></label>
+<input id="length" type="range" min="8" max="40" value="16">
+<label style="margin:0"><input id="symbols" type="checkbox" checked> Include symbols</label>
+<label style="margin:0"><input id="numbers" type="checkbox" checked> Include numbers</label>
+</div>
+<p class="privacy">Generated on your device with a secure random generator. Nothing is sent or saved.</p>
+</section>
+
+<section>
+<h2>Stay safe</h2>
+<ul class="tips">
+<li>Use a different password for every account.</li>
+<li>Make passwords long &mdash; at least 12 to 16 characters.</li>
+<li>Turn on two-factor authentication (2FA) wherever you can.</li>
+<li>If your password was leaked, change it everywhere you used it, right away.</li>
+</ul>
+</section>
+</main>
+<footer>
+<p>Built by Ayush Kumar Verma, Bhilai</p>
+<p><a href="https://github.com/ayushkumarverma865-commits" target="_blank" rel="noopener">GitHub</a> &nbsp;&middot;&nbsp; <a href="https://www.linkedin.com/in/ayush-verma-a598a629b" target="_blank" rel="noopener">LinkedIn</a></p>
+</footer>
+<script>
+const pwd=document.getElementById('pwd');
+const checkBtn=document.getElementById('check');
+const result=document.getElementById('result');
+const bar=document.getElementById('bar');
+const strengthText=document.getElementById('strengthText');
+
+document.getElementById('toggle').addEventListener('click',()=>{
+  pwd.type=pwd.type==='password'?'text':'password';
+  pwd.focus();
+});
+
+function strength(p){
+  if(!p)return{score:0,label:'Password strength will appear here as you type.'};
+  let s=0;
+  if(p.length>=8)s++;
+  if(p.length>=12)s++;
+  if(p.length>=16)s++;
+  if(/[a-z]/.test(p)&&/[A-Z]/.test(p))s++;
+  if(/\d/.test(p))s++;
+  if(/[^A-Za-z0-9]/.test(p))s++;
+  const labels=['Very weak','Weak','Fair','Good','Strong','Very strong','Excellent'];
+  return{score:s,label:'Strength: '+labels[s]+' ('+p.length+' characters)'};
+}
+
+pwd.addEventListener('input',()=>{
+  const{score,label}=strength(pwd.value);
+  const colours=['#ef4444','#ef4444','#f97316','#eab308','#22c55e','#16a34a','#059669'];
+  bar.style.width=(score/6*100)+'%';
+  bar.style.background=colours[score];
+  strengthText.textContent=label;
+});
+
+async function sha1Hex(text){
+  const data=new TextEncoder().encode(text);
+  const digest=await crypto.subtle.digest('SHA-1',data);
+  return Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+
+async function checkPassword(){
+  const password=pwd.value;
+  if(!password){
+    result.className='info';
+    result.innerHTML='<h2>Please enter a password first.</h2><p>Type a password above, then press Check Password.</p>';
+    return;
+  }
+  checkBtn.disabled=true;
+  checkBtn.textContent='Checking...';
+  result.className='info';
+  result.innerHTML='<h2>Checking safely...</h2><p>Hashing on your device and asking the breach database.</p>';
+  try{
+    const hash=await sha1Hex(password);
+    const prefix=hash.slice(0,5);
+    const suffix=hash.slice(5);
+    const response=await fetch('https://api.pwnedpasswords.com/range/'+prefix);
+    if(!response.ok)throw new Error('Request failed: '+response.status);
+    const text=await response.text();
+    let count=0;
+    for(const line of text.split('\n')){
+      const parts=line.trim().split(':');
+      if(parts[0]===suffix){count=parseInt(parts[1],10)||0;break;}
+    }
+    if(count>0){
+      result.className='bad';
+      result.innerHTML='<h2>&#9888; This password has been leaked.</h2><p>It was found <span class="count">'+count.toLocaleString('en-IN')+'</span> time'+(count===1?'':'s')+' in known data breaches.</p><p>Do not use this password. Change it everywhere you used it, and pick a new, unique one.</p>';
+    }else{
+      result.className='good';
+      result.innerHTML='<h2>&#9989; Good news &mdash; no leak found.</h2><p>This password was not found in the known breach database.</p><p>Still, use a long, unique password for every account and turn on two-factor authentication.</p>';
+    }
+  }catch(error){
+    result.className='info';
+    result.innerHTML='<h2>Could not complete the check.</h2><p>Please check your internet connection and try again.</p>';
+  }finally{
+    checkBtn.disabled=false;
+    checkBtn.textContent='Check Password';
+  }
+}
+
+checkBtn.addEventListener('click',checkPassword);
+pwd.addEventListener('keydown',e=>{if(e.key==='Enter')checkPassword();});
+
+const lengthInput=document.getElementById('length');
+const lenVal=document.getElementById('lenVal');
+lengthInput.addEventListener('input',()=>lenVal.textContent=lengthInput.value);
+
+function generatePassword(){
+  let chars='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  if(document.getElementById('numbers').checked)chars+='0123456789';
+  if(document.getElementById('symbols').checked)chars+='!@#$%^&*()-_=+[]{}<>?';
+  const len=parseInt(lengthInput.value,10);
+  const values=new Uint32Array(len);
+  crypto.getRandomValues(values);
+  let out='';
+  for(let i=0;i<len;i++)out+=chars[values[i]%chars.length];
+  document.getElementById('generated').value=out;
+}
+
+document.getElementById('generate').addEventListener('click',generatePassword);
+document.getElementById('copy').addEventListener('click',async()=>{
+  const field=document.getElementById('generated');
+  if(!field.value)generatePassword();
+  try{
+    await navigator.clipboard.writeText(field.value);
+    document.getElementById('copy').textContent='Copied!';
+    setTimeout(()=>document.getElementById('copy').textContent='Copy',1600);
+  }catch(e){
+    field.select();
+    document.execCommand('copy');
+  }
+});
+generatePassword();
+</script>
+</body>
+</html>
