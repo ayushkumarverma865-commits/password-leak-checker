@@ -6,11 +6,11 @@
 
 Check if your password has appeared in known data breaches — **without ever sending your password anywhere.**
 
-A privacy-first, blue-team security tool that helps anyone find out whether their password has been exposed in a breach, understand how strong it is, and generate a safer replacement.
+A privacy-first, blue-team security tool that helps anyone find out whether their password has been exposed in a data breach, and what to do about it — in simple English.
 
 ## 🚀 Live Tool
 
-👉 **Try it here:** https://muse.ai/s/password-leak-checker-xyxn6xmdxibxnxdrw/SaEFTdlWs_9Q5QlJyPIXqahbDZ3oGRpvWNCMG6FnhvY
+👉 **Try it here:** https://ayushkumarverma865-commits.github.io/password-leak-checker/
 
 ## 🔍 How It Works
 
